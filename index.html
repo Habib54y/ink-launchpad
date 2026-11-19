@@ -23,7 +23,20 @@
       <button id="net-sepolia" class="net-btn" type="button">Ink Sepolia (test)</button>
     </div>
     <button id="connect-btn" class="btn btn-primary" type="button">Connect Wallet</button>
-    <span id="wallet-badge" class="wallet-badge hidden"></span>
+    <button id="wallet-badge" class="wallet-badge hidden" type="button" title="Wallet — tap for details"></button>
+    <div class="menu-wrap">
+      <button id="menu-btn" class="menu-btn" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false">⋮</button>
+      <div id="menu-dropdown" class="menu-dropdown hidden" role="menu" aria-label="Site menu">
+        <button type="button" role="menuitem" data-menu="referrals">Referral</button>
+        <button type="button" role="menuitem" data-menu="launchpad">Launchpad</button>
+        <button type="button" role="menuitem" data-menu="create">Create Token</button>
+        <button type="button" role="menuitem" data-menu="trade">Trade</button>
+        <button type="button" role="menuitem" data-menu="wallet">Wallet</button>
+        <button type="button" role="menuitem" data-menu="contact">Support</button>
+        <button type="button" role="menuitem" data-menu="about">About</button>
+        <button type="button" role="menuitem" data-menu="profile">Profile</button>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -54,6 +67,7 @@
     <button class="tab" data-tab="trade" type="button">Trade (Perps)</button>
     <button class="tab" data-tab="rewards" type="button">Rewards</button>
     <button class="tab" data-tab="referrals" type="button">Referrals</button>
+    <button class="tab" data-tab="wallet" type="button">Wallet</button>
     <button class="tab" data-tab="profile" type="button">Profile</button>
     <button class="tab" data-tab="contact" type="button">Contact</button>
   </nav>
@@ -129,6 +143,13 @@
 
   <!-- ============ TRADE / PERPS ============ -->
   <section id="tab-trade" class="tab-panel">
+    <div class="card">
+      <h2>Spot markets</h2>
+      <p class="muted">Live USD prices from CoinGecko. ETH and tokens launched on Kakya Trade can be traded for real on the bonding curve. Other assets need a verified bridged token and a liquid pool on Ink before trading opens — their Buy/Sell buttons say so plainly instead of placing a fake trade.</p>
+      <div id="spot-list" class="spot-list"><p class="muted">Loading prices…</p></div>
+      <p class="muted small" id="spot-note"></p>
+      <p class="muted small">Tokens launched on Kakya Trade trade on the Launchpad tab (bonding curve). Velodrome Slipstream is live on Ink (router 0xc58C8aC11b62D9f649Ba6EBA19d6b70FcbBb2E80) — per-asset token addresses and pools are not verified yet, so outside assets are not tradeable here.</p>
+    </div>
     <div class="notice warn" id="perps-banner">
       <strong>Perps are in testing — not live on Ink mainnet yet.</strong>
       Live perp trading needs a verified price oracle. Pyth on Ink is no longer supported (Pyth dropped Ink in August 2026), and no Chainlink ETH/USD feed address on Ink mainnet has been verified yet. The perps contract is built and tested locally with a mock price feed; it goes live once a real oracle is wired in. Never trade real money on a mock oracle.
@@ -226,6 +247,59 @@
     </div>
   </section>
 
+  <!-- ============ WALLET ============ -->
+  <section id="tab-wallet" class="tab-panel">
+    <div class="card narrow">
+      <h2>Wallet</h2>
+      <div id="wallet-connected" class="hidden">
+        <div class="profile-row"><span>Wallet</span><strong id="w-address">—</strong></div>
+        <div class="profile-row"><span>ETH balance</span><strong id="w-eth">—</strong></div>
+        <div class="profile-row"><span>On-platform (vault) balance</span><strong id="w-vault">—</strong></div>
+        <div class="profile-row"><span>Pending fees</span><strong id="w-pending">—</strong></div>
+        <div class="profile-row"><span>Reward points</span><strong id="w-points">—</strong></div>
+        <h3>Your launched tokens</h3>
+        <div id="w-tokens"><p class="muted">Loading…</p></div>
+        <div class="row" style="margin-top:12px">
+          <button id="w-withdraw" class="btn btn-primary" type="button">Withdraw vault balance</button>
+          <button id="w-claim" class="btn btn-ghost" type="button">Claim pending fees</button>
+        </div>
+        <p class="muted small">Withdraw sends your whole on-platform balance back to this wallet. Reward points are not ETH and cannot be withdrawn.</p>
+        <button id="w-disconnect" class="btn btn-ghost" type="button">Disconnect wallet</button>
+      </div>
+      <div id="wallet-not-connected">
+        <p class="muted">No wallet connected. Connect an existing wallet, or create a new one right here in your browser.</p>
+        <button id="w-connect" class="btn btn-primary" type="button">Connect a wallet</button>
+        <div id="bw-saved" class="hidden">
+          <h3>Browser wallet on this device</h3>
+          <p class="muted">A browser wallet is saved on this device: <strong id="bw-saved-address">—</strong></p>
+          <label>Password <input id="bw-unlock-password" type="password" placeholder="Wallet password" autocomplete="current-password"></label>
+          <button id="bw-unlock" class="btn btn-primary" type="button">Unlock &amp; use this wallet</button>
+          <span id="bw-unlock-status" class="muted"></span>
+        </div>
+        <h3>Create a new wallet</h3>
+        <p class="muted">This creates a real wallet in your browser. <strong>You own it — Kakya Trade never sees your seed phrase or password.</strong> It is not a custodial account: if you lose the seed phrase and clear this browser's data, the wallet is gone forever.</p>
+        <label>Password (min 8 characters — encrypts the wallet on this device) <input id="bw-password" type="password" placeholder="Choose a password" autocomplete="new-password"></label>
+        <label>Confirm password <input id="bw-password2" type="password" placeholder="Repeat the password" autocomplete="new-password"></label>
+        <button id="bw-create" class="btn btn-primary" type="button">Create wallet</button>
+        <span id="bw-create-status" class="muted"></span>
+        <div id="bw-seed-box" class="hidden">
+          <div class="warn-box"><strong>⚠ Write these 12 words down NOW, on paper.</strong> Anyone with these words can take your funds. Never share them with anyone, not even support. Kakya Trade does not store them — this is the only time they are shown.</div>
+          <div id="bw-seed-words" class="seed-box"></div>
+          <button id="bw-seed-done" class="btn btn-primary" type="button">I've written down my seed phrase</button>
+          <p class="muted small">After you confirm, the seed phrase is hidden forever and only the password-encrypted wallet stays on this device.</p>
+        </div>
+        <div id="bw-created" class="hidden">
+          <p>Your wallet address: <strong id="bw-address">—</strong></p>
+          <p class="muted">Send ETH on <span id="bw-network">Ink</span> to this address to fund it, then use it to trade. The encrypted wallet is stored only in this browser.</p>
+          <div class="row">
+            <button id="bw-use" class="btn btn-primary" type="button">Use this wallet</button>
+            <button id="bw-download" class="btn btn-ghost" type="button">Download encrypted backup</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ CONTACT ============ -->
   <section id="tab-contact" class="tab-panel">
     <div class="card narrow">
@@ -249,7 +323,7 @@
 <footer>
   <div class="footer-grid">
     <div>
-      <h3>About Kakya Trade</h3>
+      <h3 id="about">About Kakya Trade</h3>
       <p class="muted">A token launchpad and DeFi suite on Ink Chain. Launch tokens, trade on bonding curves, swap, earn referral fees and rewards — all from your wallet.</p>
       <p class="muted small">Contracts: <span id="ft-contracts">Not deployed on this network yet.</span></p>
       <p class="muted small"><a id="ft-explorer" href="https://explorer.inkonchain.com" target="_blank" rel="noopener">Ink Explorer</a></p>
@@ -269,5 +343,15 @@
   </div>
   <p class="muted small center">Kakya Trade — built on Ink Chain. Trading crypto is risky; never trade money you cannot afford to lose. Perps are not live on mainnet (see the Trade tab).</p>
 </footer>
+
+<div id="wallet-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="wallet-modal-title">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="wallet-modal-title">Connect Wallet</h2>
+      <button id="wallet-modal-close" class="modal-close" type="button" aria-label="Close">✕</button>
+    </div>
+    <div id="wallet-modal-body"></div>
+  </div>
+</div>
 </body>
 </html>
