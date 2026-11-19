@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kakya Trade — Token Launchpad on Ink Chain</title>
+<meta name="description" content="Kakya Trade — launch a token on Ink Chain, buy and sell on a bonding curve, swap, earn referral fees and rewards. Create • Buy • Sell • Trade Tokens Easily!">
+<link rel="icon" type="image/png" href="./assets/favicon.png">
+<link rel="stylesheet" href="./style.css">
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.2/dist/ethers.umd.min.js"></script>
+<script src="./twitter.js" defer></script>
+<script src="./app.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="./">
+    <img src="./assets/logo.png" alt="Kakya Trade logo" class="brand-logo">
+    <span class="brand-text"><strong>Kakya Trade</strong><small>on Ink Chain</small></span>
+  </a>
+  <div class="topbar-right">
+    <div class="net-switch" role="group" aria-label="Network">
+      <button id="net-ink" class="net-btn active" type="button">Ink Mainnet</button>
+      <button id="net-sepolia" class="net-btn" type="button">Ink Sepolia (test)</button>
+    </div>
+    <button id="connect-btn" class="btn btn-primary" type="button">Connect Wallet</button>
+    <span id="wallet-badge" class="wallet-badge hidden"></span>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <img src="./assets/hero.jpg" alt="Kakya Trade — InkonChain Mainnet" class="hero-img">
+    <div class="hero-copy">
+      <h1>Create &bull; Buy &bull; Sell &bull; Trade<br>Tokens <span class="neon">Easily!</span></h1>
+      <p>Launch your own token on Ink Chain for 0.0015 ETH. Trade it on a bonding curve, swap it, earn 0.03% on every trade as its creator, and get paid for referring others.</p>
+      <div class="hero-cta">
+        <button class="btn btn-primary" type="button" data-goto="launchpad">Trade Now</button>
+        <button class="btn btn-ghost" type="button" data-goto="launchpad">Launch a Token</button>
+      </div>
+      <div class="hero-stats">
+        <div><strong id="stat-tokens">—</strong><span>tokens launched</span></div>
+        <div><strong>0.0015 ETH</strong><span>launch fee</span></div>
+        <div><strong>0.03%</strong><span>creator fee per trade</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="deploy-note" class="notice hidden"></div>
+  <div id="status" class="status" aria-live="polite"></div>
+
+  <nav class="tabs" aria-label="Sections">
+    <button class="tab active" data-tab="launchpad" type="button">Launchpad</button>
+    <button class="tab" data-tab="swap" type="button">Swap</button>
+    <button class="tab" data-tab="trade" type="button">Trade (Perps)</button>
+    <button class="tab" data-tab="rewards" type="button">Rewards</button>
+    <button class="tab" data-tab="referrals" type="button">Referrals</button>
+    <button class="tab" data-tab="profile" type="button">Profile</button>
+    <button class="tab" data-tab="contact" type="button">Contact</button>
+  </nav>
+
+  <!-- ============ LAUNCHPAD ============ -->
+  <section id="tab-launchpad" class="tab-panel active">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Launch a token</h2>
+        <p class="muted">Anyone can launch. Fixed supply: 1,000,000,000 tokens. No minting after launch, no team allocation.</p>
+        <form id="create-form">
+          <label>Name <input id="ct-name" type="text" placeholder="e.g. Kakya Coin" required maxlength="32"></label>
+          <label>Symbol <input id="ct-symbol" type="text" placeholder="e.g. KAK" required maxlength="10"></label>
+          <label>Description <textarea id="ct-desc" rows="2" placeholder="What is your token about?" maxlength="280"></textarea></label>
+          <label>Image URL <input id="ct-image" type="url" placeholder="https://… (optional)"></label>
+          <div class="fee-line">Launch fee: <strong>0.0015 ETH</strong> <span class="muted">(goes to the platform; your referrer gets 20% of it if you were referred)</span></div>
+          <button class="btn btn-primary" type="submit">Launch token — 0.0015 ETH</button>
+          <p class="muted small">Needs a connected wallet on the selected network.</p>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Trade</h2>
+        <div id="trade-empty" class="muted">Select a token from the list below to trade it.</div>
+        <div id="trade-panel" class="hidden">
+          <div class="trade-head">
+            <img id="tp-img" class="token-img" alt="">
+            <div><strong id="tp-name">—</strong><br><span id="tp-symbol" class="muted">—</span></div>
+            <span id="tp-price" class="price">—</span>
+          </div>
+          <div class="trade-meta">
+            <span>Market cap: <strong id="tp-mcap">—</strong></span>
+            <span>Creator: <strong id="tp-creator">—</strong></span>
+            <span>Your balance: <strong id="tp-balance">—</strong></span>
+          </div>
+          <div class="buy-sell">
+            <button id="bs-buy" class="bs-btn active" type="button">Buy</button>
+            <button id="bs-sell" class="bs-btn" type="button">Sell</button>
+          </div>
+          <label><span id="tp-amount-label">ETH to spend</span>
+            <input id="tp-amount" type="number" min="0" step="any" placeholder="0.0">
+          </label>
+          <div class="quote" id="tp-quote">Enter an amount to see the expected output.</div>
+          <label class="check"><input id="tp-use-balance" type="checkbox"> Use my on-platform balance (<span id="tp-vault">—</span>)</label>
+          <button id="tp-confirm" class="btn btn-primary" type="button">Buy</button>
+          <p class="muted small">Creator fee: 0.03% of the trade goes to the token creator (20% of that to your referrer, if you have one). Slippage protection: 5%.</p>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>All tokens</h2>
+      <div id="token-list" class="token-grid"><p class="muted">Loading tokens…</p></div>
+    </div>
+  </section>
+
+  <!-- ============ SWAP ============ -->
+  <section id="tab-swap" class="tab-panel">
+    <div class="card narrow">
+      <h2>Swap</h2>
+      <p class="muted">Swap ETH for any launched token, a token back to ETH, or one token for another (via ETH) in a single transaction. Pricing comes from the bonding curve.</p>
+      <label>From
+        <select id="swap-from"></select>
+      </label>
+      <label>Amount <input id="swap-amount" type="number" min="0" step="any" placeholder="0.0"></label>
+      <button id="swap-flip" class="btn btn-ghost" type="button">⇅ Flip</button>
+      <label>To
+        <select id="swap-to"></select>
+      </label>
+      <div class="quote" id="swap-quote">Enter an amount to see the expected output.</div>
+      <button id="swap-confirm" class="btn btn-primary" type="button">Swap</button>
+      <p class="muted small">Fees: 0.03% creator fee per leg (20% of that to your referrer, if any). No other trading fees.</p>
+    </div>
+  </section>
+
+  <!-- ============ TRADE / PERPS ============ -->
+  <section id="tab-trade" class="tab-panel">
+    <div class="notice warn" id="perps-banner">
+      <strong>Perps are in testing — not live on Ink mainnet yet.</strong>
+      Live perp trading needs a verified price oracle. Pyth on Ink is no longer supported (Pyth dropped Ink in August 2026), and no Chainlink ETH/USD feed address on Ink mainnet has been verified yet. The perps contract is built and tested locally with a mock price feed; it goes live once a real oracle is wired in. Never trade real money on a mock oracle.
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h2>Open a position — ETH/USD</h2>
+        <p class="muted">Isolated margin, up to 5x leverage. Maintenance margin 5% of notional. Liquidation pays the liquidator 1% of notional.</p>
+        <div class="trade-meta"><span>ETH price: <strong id="perp-price">—</strong></span><span>Pool: <strong id="perp-pool">—</strong></span></div>
+        <div class="buy-sell">
+          <button id="perp-long" class="bs-btn active" type="button">Long</button>
+          <button id="perp-short" class="bs-btn" type="button">Short</button>
+        </div>
+        <label>Collateral (ETH) <input id="perp-collateral" type="number" min="0" step="any" placeholder="e.g. 0.5"></label>
+        <label>Size (USD) <input id="perp-size" type="number" min="0" step="any" placeholder="e.g. 5000"></label>
+        <div class="quote" id="perp-quote">Enter collateral and size to see your leverage.</div>
+        <button id="perp-open" class="btn btn-primary" type="button">Open position</button>
+      </div>
+      <div class="card">
+        <h2>My positions</h2>
+        <div id="perp-positions"><p class="muted">Connect your wallet to see positions.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ REWARDS ============ -->
+  <section id="tab-rewards" class="tab-panel">
+    <div class="card narrow">
+      <h2>Rewards</h2>
+      <p class="muted">Earn points for using Kakya Trade. Points live on-chain and show in your profile.</p>
+      <div class="points-big"><span id="rewards-points">—</span><small>points</small></div>
+      <ul class="earn-list">
+        <li><strong>+100</strong> Launch a token</li>
+        <li><strong>+10</strong> Every trade (buy, sell or swap)</li>
+        <li><strong>+25</strong> Someone you referred launches a token</li>
+        <li><strong>+5</strong> Someone you referred trades</li>
+      </ul>
+      <h3>Recent points</h3>
+      <div id="rewards-history"><p class="muted">Connect your wallet to see your points history.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ REFERRALS ============ -->
+  <section id="tab-referrals" class="tab-panel">
+    <div class="card narrow">
+      <h2>Referrals</h2>
+      <p class="muted">Share your link. When someone you refer launches a token you earn <strong>20% of the 0.0015 ETH launch fee</strong>. When they trade you earn <strong>20% of the 0.03% creator fee</strong>. Paid in ETH, automatically.</p>
+      <label>Your referral link
+        <input id="ref-link" type="text" readonly placeholder="Connect your wallet to get your link">
+      </label>
+      <button id="ref-copy" class="btn btn-ghost" type="button">Copy link</button>
+      <div class="stat-grid">
+        <div><strong id="ref-count">—</strong><span>people referred</span></div>
+        <div><strong id="ref-earned">—</strong><span>referral fees earned (ETH)</span></div>
+        <div><strong id="ref-my">—</strong><span>your referrer</span></div>
+      </div>
+      <p class="muted small">Your referrer is recorded once, on your first launch or trade (or when you open a referral link and connect). It cannot be changed afterwards.</p>
+    </div>
+  </section>
+
+  <!-- ============ PROFILE ============ -->
+  <section id="tab-profile" class="tab-panel">
+    <div class="card narrow">
+      <h2>Profile</h2>
+      <p class="muted">Your wallet address is your identity — no passwords. Signing a message proves you own the wallet.</p>
+      <div class="profile-row"><span>Wallet</span><strong id="pf-address">Not connected</strong></div>
+      <button id="pf-sign" class="btn btn-ghost" type="button">Sign in with wallet</button>
+      <span id="pf-signed" class="muted"></span>
+      <div class="stat-grid">
+        <div><strong id="pf-tokens">—</strong><span>tokens created</span></div>
+        <div><strong id="pf-trades">—</strong><span>trades</span></div>
+        <div><strong id="pf-points">—</strong><span>reward points</span></div>
+        <div><strong id="pf-balance">—</strong><span>on-platform balance (ETH)</span></div>
+      </div>
+      <h3>Deposit / Withdraw</h3>
+      <p class="muted">Deposit ETH into your on-platform balance to trade from it, or withdraw it back to your wallet at any time.</p>
+      <label>Amount (ETH) <input id="vault-amount" type="number" min="0" step="any" placeholder="0.0"></label>
+      <div class="row">
+        <button id="vault-deposit" class="btn btn-primary" type="button">Deposit</button>
+        <button id="vault-withdraw" class="btn btn-ghost" type="button">Withdraw</button>
+      </div>
+      <div id="vault-claim" class="hidden">
+        <p class="muted">You have fees waiting (a recipient could not receive ETH). <button id="vault-claim-btn" class="btn btn-ghost" type="button">Claim pending fees</button></p>
+      </div>
+      <h3>Twitter / X</h3>
+      <p class="muted">Connect your X account to show it on your profile.</p>
+      <button id="tw-connect" class="btn btn-ghost" type="button">Connect X (Twitter)</button>
+      <span id="tw-status" class="muted"></span>
+      <p class="muted small">Note: X login needs the site owner's X developer app keys. Until those are configured, this button explains what is missing instead of completing a login. See site/twitter.js.</p>
+      <h3>Email</h3>
+      <p class="muted">Add an email to your profile (optional). It is stored only on this device — no verification email is sent, because that needs a backend.</p>
+      <label>Email <input id="pf-email" type="email" placeholder="you@example.com"></label>
+      <button id="pf-email-save" class="btn btn-ghost" type="button">Save email</button>
+      <span id="pf-email-status" class="muted"></span>
+    </div>
+  </section>
+
+  <!-- ============ CONTACT ============ -->
+  <section id="tab-contact" class="tab-panel">
+    <div class="card narrow">
+      <h2>Contact / Chat</h2>
+      <p class="muted">Tell us your problem and we will get back to you by email.</p>
+      <form id="contact-form" action="https://formsubmit.co/khannovel37@gmail.com" method="POST">
+        <input type="hidden" name="_subject" value="Kakya Trade — new message">
+        <input type="hidden" name="_captcha" value="false">
+        <input type="hidden" name="_template" value="table">
+        <label>Your name <input name="name" type="text" required placeholder="Your name"></label>
+        <label>Your email <input name="email" type="email" required placeholder="you@example.com"></label>
+        <label>Your message <textarea name="message" rows="5" required placeholder="Describe your problem…"></textarea></label>
+        <button class="btn btn-primary" type="submit">Send message</button>
+      </form>
+      <p class="muted small">This form sends your message to the developer by email. First-time setup: the site owner must click the confirmation link FormSubmit emails to khannovel37@gmail.com once, to activate the form.</p>
+      <p>Prefer email directly? <a href="mailto:khannovel37@gmail.com">khannovel37@gmail.com</a></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="footer-grid">
+    <div>
+      <h3>About Kakya Trade</h3>
+      <p class="muted">A token launchpad and DeFi suite on Ink Chain. Launch tokens, trade on bonding curves, swap, earn referral fees and rewards — all from your wallet.</p>
+      <p class="muted small">Contracts: <span id="ft-contracts">Not deployed on this network yet.</span></p>
+      <p class="muted small"><a id="ft-explorer" href="https://explorer.inkonchain.com" target="_blank" rel="noopener">Ink Explorer</a></p>
+    </div>
+    <div>
+      <h3>Developer</h3>
+      <p><strong>Novel Promi</strong></p>
+      <p><a href="https://x.com/novelp99" target="_blank" rel="noopener">X (Twitter): @novelp99</a></p>
+      <p><a href="mailto:khannovel37@gmail.com">khannovel37@gmail.com</a></p>
+    </div>
+    <div>
+      <h3>Links</h3>
+      <p><a href="https://inkonchain.com" target="_blank" rel="noopener">Ink Chain</a></p>
+      <p><a href="https://explorer.inkonchain.com" target="_blank" rel="noopener">Ink Explorer</a></p>
+      <p><a href="https://explorer-sepolia.inkonchain.com" target="_blank" rel="noopener">Ink Sepolia Explorer</a></p>
+    </div>
+  </div>
+  <p class="muted small center">Kakya Trade — built on Ink Chain. Trading crypto is risky; never trade money you cannot afford to lose. Perps are not live on mainnet (see the Trade tab).</p>
+</footer>
+</body>
+</html>
