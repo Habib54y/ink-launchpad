@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://habib54y.github.io/ink-launchpad/sitemap.xml
